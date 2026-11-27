@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Para ti</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"] { min-height: 2.75rem; }
+
+      :root {
+        color-scheme: light dark;
+        --bg: #fdf3f0;
+        --bg-deep: #fbe4de;
+        --ink: #5c1a24;
+        --ink-soft: #8a4350;
+        --heart: #d61f3f;
+        --heart-soft: #f0607e;
+        --gold: #c98a2d;
+        --btn-bg: #b3122f;
+        --btn-ink: #fff7f2;
+        --card: rgba(255, 250, 247, 0.72);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1c0a10;
+          --bg-deep: #12050a;
+          --ink: #fbe9e4;
+          --ink-soft: #e3a7ae;
+          --heart: #ff3d5e;
+          --heart-soft: #ff7d95;
+          --gold: #e8b45a;
+          --btn-bg: #e01e42;
+          --btn-ink: #fff7f2;
+          --card: rgba(38, 12, 20, 0.6);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { height: 100%; }
+      body {
+        margin: 0;
+        font-family: "Cormorant Garamond", Georgia, serif;
+        color: var(--ink);
+        background:
+          radial-gradient(120% 90% at 50% 0%, var(--bg) 0%, var(--bg-deep) 78%);
+        overflow: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      canvas#scene {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .stage {
+        position: relative;
+        z-index: 2;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+        text-align: center;
+      }
+
+      /* ---------- Intro ---------- */
+      #intro {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.1rem;
+        max-width: 26rem;
+        transition: opacity 0.9s ease, transform 0.9s ease;
+      }
+      #intro.gone {
+        opacity: 0;
+        transform: translateY(14px) scale(0.98);
+        pointer-events: none;
+      }
+      #openBtn {
+        margin-top: 0.6rem;
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-size: 1.15rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: var(--btn-ink);
+        background: var(--btn-bg);
+        border: none;
+        border-radius: 999px;
+        padding: 0.85rem 2.1rem;
+        cursor: pointer;
+        box-shadow: 0 10px 26px rgba(179, 18, 47, 0.35);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+      #openBtn:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(179, 18, 47, 0.4); }
+      #openBtn:active { transform: translateY(0) scale(0.98); }
+      #openBtn:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+      /* ---------- Message ---------- */
+      #message {
+        position: absolute;
+        left: 50%;
+        bottom: max(4.5vh, env(safe-area-inset-bottom));
+        transform: translate(-50%, 24px);
+        width: min(92vw, 34rem);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 1.4s ease, transform 1.4s ease;
+      }
+      #message.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+        pointer-events: auto;
+      }
+      #message .card {
+        background: var(--card);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+        border-radius: 18px;
+        padding: 1.4rem 1.5rem 1.5rem;
+        box-shadow: 0 18px 44px rgba(92, 26, 36, 0.18);
+      }
+      #msgFor {
+        font-family: "Great Vibes", cursive;
+        font-size: clamp(2rem, 8.5vw, 2.7rem);
+        line-height: 1.1;
+        margin: 0 0 0.35rem;
+        color: var(--heart);
+      }
+      #msgBody {
+        margin: 0;
+        font-size: clamp(1.15rem, 4.6vw, 1.35rem);
+        line-height: 1.5;
+        font-style: italic;
+      }
+      #msgFrom {
+        margin: 0.7rem 0 0;
+        font-size: 1.05rem;
+        color: var(--ink-soft);
+      }
+      #replayBtn {
+        margin-top: 1rem;
+        font-family: inherit;
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--heart);
+        background: transparent;
+        border: 1.5px solid var(--heart-soft);
+        border-radius: 999px;
+        padding: 0.55rem 1.4rem;
+        cursor: pointer;
+        transition: background 0.2s ease, color 0.2s ease;
+      }
+      #replayBtn:hover { background: var(--heart); color: var(--btn-ink); }
+      #replayBtn:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+      @media (prefers-reduced-motion: reduce) {
+        #intro, #message { transition-duration: 0.01s; }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="scene" aria-hidden="true"></canvas>
+
+    <main class="stage">
+      <section id="intro" aria-label="Abrir la sorpresa">
+        <button id="openBtn" type="button">PUCHALE PLAY</button>
+      </section>
+
+      <div id="messageSlot"></div>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* ---------- Personalización opcional por el enlace ----------
+           ?para=Nombre  ?de=Nombre  ?mensaje=Texto */
+        var params = new URLSearchParams(location.search);
+        var para = (params.get("para") || "").trim();
+        var de = (params.get("de") || "").trim();
+        var mensaje = (params.get("mensaje") || "").trim();
+
+        var msgForText = "Para ti";
+        var msgBodyText = "De todas las casualidades bonitas de la vida, mi favorita siempre serás tú. YA PONTE A JALAR 😾😾";
+        var msgFromText = "";
+
+        if (para) {
+          msgForText = "Para " + para;
+          document.title = "Para " + para;
+        }
+        if (mensaje) msgBodyText = mensaje;
+        if (de) msgFromText = "— Con amor, " + de;
+
+        /* La tarjeta del mensaje se crea cuando el corazón ya se formó */
+        var messageEl = null;
+        function showMessage() {
+          if (!messageEl) {
+            messageEl = document.createElement("section");
+            messageEl.id = "message";
+            messageEl.setAttribute("aria-label", "Mensaje");
+            var card = document.createElement("div");
+            card.className = "card";
+            var body = document.createElement("p");
+            body.id = "msgBody";
+            body.textContent = msgBodyText;
+            card.appendChild(body);
+            messageEl.appendChild(card);
+            var replayBtn = document.createElement("button");
+            replayBtn.id = "replayBtn";
+            replayBtn.type = "button";
+            replayBtn.textContent = "Verlo otra vez";
+            replayBtn.addEventListener("click", replay);
+            messageEl.appendChild(replayBtn);
+            document.getElementById("messageSlot").appendChild(messageEl);
+          }
+          requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+              messageEl.classList.add("show");
+            });
+          });
+        }
+        function hideMessage() {
+          if (messageEl) messageEl.classList.remove("show");
+        }
+
+        /* ---------- Canvas ---------- */
+        var canvas = document.getElementById("scene");
+        var ctx = canvas.getContext("2d");
+        var W = 0, H = 0, DPR = 1;
+
+        var root = getComputedStyle(document.documentElement);
+        function cssVar(name) { return root.getPropertyValue(name).trim(); }
+        var HEART = cssVar("--heart") || "#d61f3f";
+        var HEART_SOFT = cssVar("--heart-soft") || "#f0607e";
+        var GOLD = cssVar("--gold") || "#c98a2d";
+        var PALETTE = [HEART, HEART_SOFT, HEART, GOLD, HEART_SOFT];
+
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        function resize() {
+          DPR = Math.min(window.devicePixelRatio || 1, 2);
+          W = window.innerWidth; H = window.innerHeight;
+          canvas.width = Math.round(W * DPR);
+          canvas.height = Math.round(H * DPR);
+          ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        }
+        window.addEventListener("resize", resize);
+        resize();
+
+        /* Punto sobre la curva paramétrica del corazón */
+        function heartPoint(t, scale) {
+          var x = 16 * Math.pow(Math.sin(t), 3);
+          var y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+          return { x: x * scale, y: -y * scale };
+        }
+
+        /* Destinos: relleno del corazón (anillos concéntricos) */
+        function buildTargets(cx, cy, scale) {
+          var pts = [];
+          var rings = [1, 0.82, 0.64, 0.46, 0.28, 0.12];
+          rings.forEach(function (r, ri) {
+            var count = Math.round(120 * r) + 10;
+            for (var i = 0; i < count; i++) {
+              var t = (i / count) * Math.PI * 2 + ri * 0.35;
+              var p = heartPoint(t, scale * r);
+              pts.push({ x: cx + p.x, y: cy + p.y });
+            }
+          });
+          pts.push({ x: cx, y: cy });
+          return pts;
+        }
+
+        var particles = [];
+        var petals = [];
+        var state = "idle"; /* idle | forming | formed */
+        var formStart = 0;
+
+        function makeParticle(target) {
+          var angle = Math.random() * Math.PI * 2;
+          var dist = Math.max(W, H) * (0.55 + Math.random() * 0.5);
+          var cx = W / 2, cy = H * 0.42;
+          return {
+            sx: cx + Math.cos(angle) * dist,
+            sy: cy + Math.sin(angle) * dist,
+            x: 0, y: 0,
+            tx: target.x, ty: target.y,
+            size: 1.4 + Math.random() * 2.4,
+            color: PALETTE[(Math.random() * PALETTE.length) | 0],
+            delay: Math.random() * 0.55,
+            dur: 1.7 + Math.random() * 0.8,
+            wobble: Math.random() * Math.PI * 2,
+            wobbleSpeed: 0.6 + Math.random() * 1.2
+          };
+        }
+
+        function startFormation() {
+          var scale = Math.min(W, H) / 34;
+          var cx = W / 2, cy = H * 0.40;
+          var targets = buildTargets(cx, cy, scale);
+          particles = targets.map(makeParticle);
+          state = "forming";
+          formStart = performance.now();
+        }
+
+        function makePetal(seed) {
+          return {
+            x: Math.random() * W,
+            y: seed ? Math.random() * H : -20 - Math.random() * 60,
+            size: 4 + Math.random() * 7,
+            speed: 0.25 + Math.random() * 0.6,
+            drift: Math.random() * Math.PI * 2,
+            driftSpeed: 0.004 + Math.random() * 0.01,
+            rot: Math.random() * Math.PI * 2,
+            rotSpeed: (Math.random() - 0.5) * 0.02,
+            color: Math.random() < 0.75 ? HEART_SOFT : GOLD,
+            alpha: 0.25 + Math.random() * 0.4
+          };
+        }
+        for (var i = 0; i < 26; i++) petals.push(makePetal(true));
+
+        function drawPetal(p) {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.moveTo(0, -p.size);
+          ctx.bezierCurveTo(p.size * 0.9, -p.size * 0.4, p.size * 0.7, p.size * 0.6, 0, p.size);
+          ctx.bezierCurveTo(-p.size * 0.7, p.size * 0.6, -p.size * 0.9, -p.size * 0.4, 0, -p.size);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        var lastBeat = 0;
+        function frame(now) {
+          ctx.clearRect(0, 0, W, H);
+
+          /* Pétalos de fondo, siempre presentes */
+          petals.forEach(function (p) {
+            p.drift += p.driftSpeed;
+            p.x += Math.sin(p.drift) * 0.5;
+            p.y += p.speed;
+            p.rot += p.rotSpeed;
+            if (p.y > H + 24) { Object.assign(p, makePetal(false)); }
+            drawPetal(p);
+          });
+
+          if (particles.length) {
+            var elapsed = (now - formStart) / 1000;
+            var allSettled = true;
+
+            /* Latido: escala suave alrededor del centro del corazón */
+            var beatScale = 1;
+            if (state === "formed" && !reduced) {
+              var bt = (now % 1600) / 1600;
+              beatScale = 1 + 0.035 * Math.exp(-Math.pow((bt - 0.08) * 9, 2)) + 0.022 * Math.exp(-Math.pow((bt - 0.3) * 9, 2));
+            }
+            var cx = W / 2, cy = H * 0.40;
+
+            /* Halo detrás del corazón ya formado */
+            if (state === "formed") {
+              var grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.min(W, H) * 0.42);
+              grad.addColorStop(0, HEART + "2e");
+              grad.addColorStop(1, HEART + "00");
+              ctx.fillStyle = grad;
+              ctx.fillRect(0, 0, W, H);
+            }
+
+            particles.forEach(function (p) {
+              /* Posición por tiempo transcurrido (easeOutCubic):
+                 el corazón se forma igual sin importar los fps */
+              var prog = (elapsed - p.delay) / p.dur;
+              if (prog < 0) prog = 0;
+              if (prog > 1) prog = 1;
+              if (prog < 1) allSettled = false;
+              var e = 1 - Math.pow(1 - prog, 3);
+              p.x = p.sx + (p.tx - p.sx) * e;
+              p.y = p.sy + (p.ty - p.sy) * e;
+
+              var settled = prog >= 1;
+              var dx = (p.x - cx) * (beatScale - 1);
+              var dy = (p.y - cy) * (beatScale - 1);
+              var wob = settled && !reduced ? Math.sin(now / 900 * p.wobbleSpeed + p.wobble) * 0.8 : 0;
+              var wob2 = settled && !reduced ? Math.cos(now / 1100 * p.wobbleSpeed + p.wobble) * 0.8 : 0;
+
+              ctx.globalAlpha = 0.9;
+              ctx.fillStyle = p.color;
+              ctx.beginPath();
+              ctx.arc(p.x + dx + wob, p.y + dy + wob2, p.size, 0, Math.PI * 2);
+              ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            if (state === "forming" && (allSettled || elapsed > 4)) {
+              state = "formed";
+              showMessage();
+            }
+          }
+
+          requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
+
+        /* ---------- Interacción ---------- */
+        var intro = document.getElementById("intro");
+
+        function replay() {
+          hideMessage();
+          particles = [];
+          state = "idle";
+          if (reduced) {
+            document.getElementById("openBtn").click();
+          } else {
+            setTimeout(startFormation, 250);
+          }
+        }
+
+        document.getElementById("openBtn").addEventListener("click", function () {
+          intro.classList.add("gone");
+          if (reduced) {
+            /* Sin animación larga: el corazón aparece formado */
+            var scale = Math.min(W, H) / 34;
+            var targets = buildTargets(W / 2, H * 0.40, scale);
+            particles = targets.map(makeParticle);
+            formStart = performance.now() - 10000; /* progreso completo al instante */
+            state = "formed";
+            showMessage();
+          } else {
+            setTimeout(startFormation, 350);
+          }
+        });
+
+      })();
+    </script>
+  </body>
+</html>
